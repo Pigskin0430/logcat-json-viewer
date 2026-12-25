@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>JSON 查看器</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body data-view="paste">
+  <div id="app">
+    <header id="topbar" data-tauri-drag-region>
+      <div class="brand" id="brand" title="回到粘贴页">
+        <span class="brand-logo">{ }</span>
+        <span class="brand-name">JSON 查看器</span>
+      </div>
+
+      <div class="top-tools hidden" id="viewer-tools" data-tauri-drag-region>
+        <div class="search-box" id="search-box">
+          <svg class="search-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+            <path fill="currentColor" d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001l3.85 3.85a1 1 0 0 0 1.415-1.415l-3.85-3.85zm-5.242.656a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z"/>
+          </svg>
+          <input id="search-input" type="text" placeholder="搜索 key / 值" spellcheck="false" autocomplete="off" aria-label="搜索 JSON">
+          <span id="search-count" class="search-count"></span>
+          <button id="search-prev" class="icon-btn" title="上一个 (Shift+Enter)" disabled>↑</button>
+          <button id="search-next" class="icon-btn" title="下一个 (Enter)" disabled>↓</button>
+        </div>
+        <div class="segmented" id="mode-toggle" role="group" aria-label="视图模式">
+          <button type="button" data-mode="tree" class="active">树视图</button>
+          <button type="button" data-mode="table" class="hidden">表格</button>
+          <button type="button" data-mode="raw">原文</button>
+        </div>
+        <button id="copy-json-btn" class="btn" title="复制格式化后的 JSON">复制 JSON</button>
+      </div>
+
+      <div class="top-right">
+        <div class="history-wrap">
+          <button id="history-btn" class="btn ghost" title="最近解析过的 JSON（仅本次运行有效）">
+            历史 <span id="history-count" class="badge">0</span>
+          </button>
+          <div id="history-pop" class="popover hidden"></div>
+        </div>
+        <button id="open-file-btn" class="btn ghost" title="读取本地 .log / .txt / .json 文件">打开文件</button>
+      </div>
+    </header>
+
+    <main id="main">
+      <!-- 粘贴页 -->
+      <section id="paste-view" class="view">
+        <div class="paste-inner">
+          <div class="paste-head">
+            <h1>粘贴 logcat 或 JSON</h1>
+            <p>自动去掉时间、tag、进程等日志前缀，把被截断的 JSON 分片拼回完整内容。</p>
+          </div>
+          <div class="paste-box">
+            <textarea id="paste-input" spellcheck="false" autocomplete="off"
+              placeholder="在这里粘贴（⌘V / Ctrl+V）…&#10;&#10;支持：Android logcat 长日志、纯 JSON，也可以把 .log / .txt / .json 文件拖进来"></textarea>
+          </div>
+          <div class="paste-actions">
+            <button id="parse-btn" class="btn primary">解析 <kbd>⌘↵</kbd></button>
+            <button id="clear-btn" class="btn ghost">清空</button>
+            <span class="paste-tip" id="paste-status"></span>
+          </div>
+
+          <div class="history-inline">
+            <div class="section-title">
+              <span>最近记录</span>
+              <span class="muted">最多保留 10 条 · 关闭软件后自动清空</span>
+            </div>
+            <div id="history-inline-list" class="hist-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 解析失败页 -->
+      <section id="error-view" class="view hidden">
+        <div class="error-inner">
+          <div class="error-icon">!</div>
+          <h2>没有解析出 JSON</h2>
+          <p id="error-message" class="error-message"></p>
+          <details class="error-details" id="error-details">
+            <summary>查看清理后的文本（已去掉 logcat 前缀）</summary>
+            <pre id="error-pre"></pre>
+          </details>
+          <div class="error-actions">
+            <button id="error-back-btn" class="btn primary">返回修改</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- JSON 查看页 -->
+      <section id="viewer-view" class="view hidden">
+        <div class="viewer-bar">
+          <button id="back-btn" class="btn ghost">← 返回</button>
+          <div class="spacer"></div>
+          <span id="meta-info" class="meta-info"></span>
+          <button id="collapse-btn" class="btn ghost" title="折叠到顶层字段">全部折叠</button>
+        </div>
+        <div id="tree-wrap" class="tree-wrap" tabindex="0" role="tree" aria-label="JSON 树">
+          <div id="tree-spacer">
+            <div id="tree-rows"></div>
+          </div>
+        </div>
+        <div id="table-wrap" class="table-wrap hidden" tabindex="0" aria-label="JSON 表格">
+          <div id="table-inner" class="table-inner">
+            <div id="table-head" class="table-head"></div>
+            <div id="table-body" class="table-body">
+              <div id="table-rows"></div>
+            </div>
+          </div>
+        </div>
+        <pre id="raw-pre" class="raw-pre hidden"></pre>
+      </section>
+    </main>
+  </div>
+
+  <!-- Windows 自定义标题栏控制按钮（仅 Tauri + Windows 显示；macOS 使用系统原生红绿灯） -->
+  <div id="win-controls" class="win-controls" aria-label="窗口控制">
+    <button type="button" id="win-min" class="win-btn" title="最小化" aria-label="最小化">
+      <svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M0 5h10" stroke="currentColor" stroke-width="1" fill="none"/></svg>
+    </button>
+    <button type="button" id="win-max" class="win-btn" title="最大化 / 还原" aria-label="最大化或还原">
+      <svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><rect x="0.5" y="0.5" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1"/></svg>
+    </button>
+    <button type="button" id="win-close" class="win-btn close" title="关闭" aria-label="关闭">
+      <svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M0 0l10 10M10 0L0 10" stroke="currentColor" stroke-width="1" fill="none"/></svg>
+    </button>
+  </div>
+
+  <input type="file" id="file-input" accept=".json,.log,.txt,.jsonl,text/plain,application/json" hidden>
+
+  <div id="context-menu" class="context-menu hidden" role="menu"></div>
+  <div id="toast" class="toast hidden" role="status"></div>
+  <div id="drop-overlay" class="drop-overlay hidden">
+    <div class="drop-box">松手读取文件 / 粘贴文本</div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

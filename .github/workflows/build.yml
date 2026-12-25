@@ -1,0 +1,83 @@
+name: release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag（例如 v0.1.0）'
+        required: true
+        default: 'v0.1.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos-latest
+            args: --target universal-apple-darwin
+          - platform: windows-latest
+            args: --bundles nsis
+    runs-on: ${{ matrix.platform }}
+    env:
+      RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Add macOS universal targets
+        if: matrix.platform == 'macos-latest'
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run tests
+        run: pnpm test
+
+      - name: Build and publish GitHub Release
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ env.RELEASE_TAG }}
+          releaseName: 'JSON Viewer ${{ env.RELEASE_TAG }}'
+          releaseBody: |
+            ## 下载
+
+            - **macOS（Apple Silicon + Intel 通用）**：下载 `.dmg` 安装包
+            - **Windows（x64）**：下载 NSIS `.exe` 安装包
+
+            > 本地构建未做代码签名 / 公证。macOS 首次打开如被拦截，请在「系统设置 → 隐私与安全性」中允许，或执行 `xattr -dr com.apple.quarantine "/Applications/JSON Viewer.app"`；Windows 如出现 SmartScreen 提示，选择「更多信息 → 仍要运行」。
+
+            ## 功能简介
+
+            - 粘贴 Android logcat 或 JSON：自动去掉时间 / tag / 进程前缀，拼回被截断的 JSON
+            - 对象数组默认表格视图（name / id / price 等列优先），折叠对象带识别预览
+            - 树视图 / 表格 / 原文一键切换，全量搜索、复制、右键菜单
+            - 最近 10 条历史仅存内存，关闭即清空；单层顶栏（macOS 原生红绿灯 / Windows 自定义窗口按钮）
+          releaseDraft: false
+          prerelease: false
+          args: ${{ matrix.args }}

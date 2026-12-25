@@ -1,0 +1,8 @@
+node_modules/
+src-tauri/target/
+src-tauri/gen/
+.DS_Store
+*.local
+
+# 本地加速用的 crates.io 镜像配置（CI 与开源仓库使用官方 crates.io，不提交此文件）
+src-tauri/.cargo/config.toml

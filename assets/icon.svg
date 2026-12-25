@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#4f8dfb"/>
+      <stop offset="1" stop-color="#1d4ed8"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.22"/>
+      <stop offset="0.55" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect x="56" y="56" width="912" height="912" rx="208" fill="url(#bg)"/>
+  <rect x="56" y="56" width="912" height="912" rx="208" fill="url(#shine)"/>
+  <rect x="58" y="58" width="908" height="908" rx="206" fill="none" stroke="#ffffff" stroke-opacity="0.16" stroke-width="4"/>
+  <g fill="none" stroke="#ffffff" stroke-width="68" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 392 286 C 322 286 322 338 322 398 C 322 458 312 496 244 512 C 312 528 322 566 322 626 C 322 686 322 738 392 738"/>
+    <path d="M 632 286 C 702 286 702 338 702 398 C 702 458 712 496 780 512 C 712 528 702 566 702 626 C 702 686 702 738 632 738"/>
+  </g>
+  <circle cx="512" cy="512" r="34" fill="#fbbf24"/>
+</svg>
