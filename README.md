@@ -4,16 +4,16 @@
 
 - 桌面平台：macOS（Apple Silicon + Intel 通用）、Windows（x64）
 - 技术栈：Tauri 2 外壳（系统 WebView）+ 零运行时依赖的纯原生 JavaScript 前端
-- 体积：安装包约 1.5 MB（DMG）/ 3 MB（解压后 App），Windows NSIS 安装包约 2–3 MB
+- 体积：macOS universal 安装包约 3 MB，Windows NSIS 安装包约 1.1 MB
 
 ## 下载安装
 
-前往本仓库的 **Releases** 页面下载最新版本：
+前往本仓库的 [Releases](../../releases) 页面下载最新版本：
 
 | 平台 | 产物 | 说明 |
 | --- | --- | --- |
-| macOS | `JSON Viewer_<version>_universal.dmg` | Apple Silicon / Intel 通用，打开后把 App 拖入 Applications |
-| Windows | `JSON Viewer_<version>_x64-setup.exe` | NSIS 安装包，无需预装 WebView2（Win10/11 一般自带） |
+| macOS | `JSON.Viewer_<version>_universal.dmg` | Apple Silicon / Intel 通用，打开后把 App 拖入 Applications |
+| Windows | `JSON.Viewer_<version>_x64-setup.exe` | NSIS 安装包，Win10/11 一般已自带 WebView2 运行时 |
 
 > 构建产物未做代码签名 / 公证。macOS 首次打开如被 Gatekeeper 拦截，请在「系统设置 → 隐私与安全性」中允许，或执行：
 > `xattr -dr com.apple.quarantine "/Applications/JSON Viewer.app"`
@@ -138,6 +138,7 @@ src-tauri/                 Tauri 2 外壳（只有窗口与配置，无自定义
   icons/                   应用图标（由 assets/icon.svg 生成）
 assets/icon.svg            应用图标源文件（pnpm tauri icon assets/icon.svg 重新生成）
 .github/workflows/         macOS / Windows 打包并发布 Release 的 CI
+LICENSE                    MIT 开源协议
 ```
 
 ## 解析流程简述
@@ -154,3 +155,7 @@ assets/icon.svg            应用图标源文件（pnpm tauri icon assets/icon.s
 - 如果粘贴的是一段没有最外层包装的对象流（或开头 / 结尾被截掉一部分的数组片段），会保留其中的完整对象并合并成一个数组展示，残缺的首尾片段会被忽略；元信息会提示「合并自 N 段」。
 - JSON 根必须是对象 `{...}` 或数组 `[...]`。
 - 历史记录只放内存，关闭应用即清空；`pnpm web` 预览每次刷新页面也会清空。
+
+## 开源协议
+
+本项目基于 [MIT License](LICENSE) 开源，Copyright (c) 2026 pigskin。

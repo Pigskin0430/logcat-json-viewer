@@ -3,6 +3,7 @@ name = "json-viewer"
 version = "0.1.0"
 description = "极简 logcat / JSON 查看器"
 authors = ["pigskin"]
+license = "MIT"
 edition = "2021"
 rust-version = "1.77.2"
 

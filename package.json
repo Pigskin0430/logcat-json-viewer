@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "license": "MIT",
   "description": "极简 logcat / JSON 查看器（Windows & macOS）",
   "scripts": {
     "test": "node --test",
